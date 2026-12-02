@@ -75,6 +75,9 @@ jobs:
 | `spoke_read_role` / `spoke_deploy_role` | no | computed | full-ARN overrides |
 | `pipelines_ref` | no | `main` | ref for the composite-action checkout; match your `@ref` |
 | `pac_enforcement` | no | `soft` | OPA gate (`soft`/`hard`) |
+| `sast_enforcement` | no | `soft` | Checkov gate (`soft`/`hard`) |
+| `cost_gate` | no | `soft` | `hard` fails the job if cost analysis fails |
+| `blast_radius_gate` | no | `soft` | `hard` fails the job if the blast-radius check fails |
 | `do_apply` | no | `false` | apply after plan+scan (PRs should stay false) |
 
 ## Versioning

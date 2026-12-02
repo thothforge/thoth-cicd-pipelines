@@ -64,6 +64,21 @@ on:
         type: string
         required: false
         default: soft
+      sast_enforcement:
+        description: Checkov enforcement (soft|hard)
+        type: string
+        required: false
+        default: soft
+      cost_gate:
+        description: Cost analysis gate. hard = fail the job when the step fails (soft|hard)
+        type: string
+        required: false
+        default: soft
+      blast_radius_gate:
+        description: Blast-radius gate. hard = fail the job when the step fails (soft|hard)
+        type: string
+        required: false
+        default: soft
       do_apply:
         description: Run apply after a successful plan+scan (false = plan/scan only)
         type: boolean
@@ -186,16 +201,24 @@ jobs:
 
       - name: Cost analysis
         shell: bash
-        run: thothctl -d tfplan check iac -type cost-analysis --recursive || true
+        env:
+          GATE: ${{ inputs.cost_gate }}
+        run: |
+          thothctl -d tfplan check iac -type cost-analysis --recursive \
+            || { [ "$GATE" = "hard" ] && exit 1; echo "::warning::cost analysis failed (cost_gate=soft)"; }
 
       - name: Blast radius
         shell: bash
-        run: thothctl -d tfplan check iac -type blast-radius --recursive --plan-file tfplan.json || true
+        env:
+          GATE: ${{ inputs.blast_radius_gate }}
+        run: |
+          thothctl -d tfplan check iac -type blast-radius --recursive --plan-file tfplan.json \
+            || { [ "$GATE" = "hard" ] && exit 1; echo "::warning::blast-radius check failed (blast_radius_gate=soft)"; }
 
       # --- SECURE: SAST + policy-as-code gates ---
       - name: SAST (checkov)
         shell: bash
-        run: thothctl -d tfplan scan iac -t checkov --max-workers 4 --html-reports-format simple
+        run: thothctl -d tfplan scan iac -t checkov --enforcement ${{ inputs.sast_enforcement }} --max-workers 4 --html-reports-format simple
 
       - name: Policy as Code (OPA)
         shell: bash
